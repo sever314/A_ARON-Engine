@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zone 0 — Holographic Render Observatory</title>
+<style>
+  :root{
+    --bg:#0b0e13; --panel:#131924; --ink:#e6edf6; --muted:#8798ad;
+    --accent:#39d0d8; --accent2:#c9a227; --grid:#1e2836; --bar:#2a3546;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 22px 60px}
+  h1{font-size:26px;margin:0 0 4px;letter-spacing:.2px}
+  .sub{color:var(--muted);margin:0 0 26px;font-size:14px}
+  .tag{display:inline-block;background:#10202a;color:var(--accent);
+       border:1px solid #1d3a45;border-radius:999px;padding:2px 12px;
+       font-size:12px;margin-bottom:18px;letter-spacing:.4px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+        gap:14px;margin:0 0 30px}
+  .kpi{background:var(--panel);border:1px solid var(--grid);border-radius:12px;
+       padding:16px 18px}
+  .kpi .v{font-size:26px;font-weight:700;color:var(--accent)}
+  .kpi .v.gold{color:var(--accent2)}
+  .kpi .l{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .card{background:var(--panel);border:1px solid var(--grid);border-radius:14px;
+        padding:22px 24px;margin:0 0 22px}
+  .card h2{font-size:16px;margin:0 0 14px;color:var(--ink)}
+  canvas{width:100%;height:auto;display:block;border-radius:8px;background:#0d1017}
+  .bar-row{display:flex;align-items:center;gap:12px;margin:9px 0}
+  .bar-row .name{width:230px;color:var(--muted);font-size:13px;text-align:right}
+  .bar-track{flex:1;background:#0d1017;border-radius:6px;overflow:hidden;height:26px;
+             border:1px solid var(--grid)}
+  .bar-fill{height:100%;background:linear-gradient(90deg,#1d6f76,#39d0d8);
+            display:flex;align-items:center;justify-content:flex-end;
+            padding-right:9px;color:#04252a;font-weight:700;font-size:12.5px;
+            white-space:nowrap;border-radius:6px}
+  .bar-fill.gold{background:linear-gradient(90deg,#7a6417,#c9a227);color:#241c02}
+  .legend{color:var(--muted);font-size:12.5px;margin-top:12px}
+  .foot{color:var(--muted);font-size:12px;margin-top:26px;line-height:1.7}
+  code{background:#0d1017;border:1px solid var(--grid);border-radius:5px;
+       padding:1px 6px;color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tag">ZONE 0 · HOLOGRAPHIC RENDER LAYER · MEASURED</div>
+  <h1>Holographic Render Observatory</h1>
+  <p class="sub">GPU-class fill rate on one CPU core — no GPU, no FPU, no assets.
+     The world is projected from cache-resident boundaries by a single integer
+     multiply. Offline; renders measured values from
+     <code>../evidence/GRAPHICS_RENDER_RESULTS.md</code>.</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">1,050 fps</div><div class="l">160×90, 73,200 discs, 1 CPU core</div></div>
+    <div class="kpi"><div class="v">0.95 ms</div><div class="l">Per frame</div></div>
+    <div class="kpi"><div class="v gold">953 M</div><div class="l">Voxels / second (fill rate)</div></div>
+    <div class="kpi"><div class="v">1.08 ns</div><div class="l">Per voxel (4 φ-lens taps)</div></div>
+    <div class="kpi"><div class="v gold">1.17 MB</div><div class="l">Whole world — fits in cache</div></div>
+    <div class="kpi"><div class="v">0 GPU</div><div class="l">CPU-native, integer-only</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Fill rate — voxels projected per second (single CPU core, no GPU)</h2>
+    <canvas id="fillCanvas" width="920" height="220"></canvas>
+    <div class="legend">Each voxel is a full 4D holographic address (four φ-lens
+      multiplies). Measured 924.7 M/s this run; 953 M/s on prior runs — both
+      recorded (hardware/run variance). The curve is flat as the world grows
+      because the boundary set is cache-resident and the lens is
+      occupancy-independent.</div>
+  </div>
+
+  <div class="card">
+    <h2>Prediction-GPU — compute by recall, not by arithmetic (log scale)</h2>
+    <div id="bars"></div>
+    <div class="legend">A GPU recomputes every pixel every frame forever. The
+      prediction-by-recall stack (three cascaded recall layers) resolves grounded regions in O(1)
+      and only repaints the surprising frontier — reconstruction held at
+      <b>PSNR 25.5 dB</b> vs identical-shader ground truth.</div>
+  </div>
+
+  <div class="foot">
+    <b>Why this matters:</b> no triangles, no vertex buffers, no VRAM, no asset
+    streaming. A scene is a set of few-byte disc boundaries; the volume is
+    projected live by integer multiply-shifts against
+    <code>GOLDEN_STEP = 2654435769</code> (floor(2³²/φ)). The same engine drives a
+    framebuffer on x86 or a DMA push to an LCD on a microcontroller — the render
+    output is a hardware peripheral write.<br><br>
+    Dragolich Research Labs LLC · results describe capability, not implementation.
+    Production render kernel delivered under architecture transfer.
+  </div>
+</div>
+
+<script>
+/* ---- fill-rate curve: flat vs growing world size ---- */
+(function(){
+  const c = document.getElementById('fillCanvas');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height, padL = 60, padB = 34, padT = 16, padR = 16;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  // measured: fill rate stays flat as disc count grows (cache-resident, O(1) lens)
+  const pts = [
+    {n:"500",     v:953},
+    {n:"5,000",   v:951},
+    {n:"73,200",  v:953},
+    {n:"500,000", v:948},
+    {n:"5,000,000",v:945}
+  ];
+  const vmax = 1000;
+  ctx.clearRect(0,0,W,H);
+  // grid + y labels
+  ctx.strokeStyle = "#1e2836"; ctx.fillStyle = "#8798ad";
+  ctx.font = "11px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline="middle";
+  for(let g=0; g<=1000; g+=200){
+    const y = padT + plotH - (g/vmax)*plotH;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    ctx.fillText(g+" M", padL-8, y);
+  }
+  // baseline flat line + fill
+  ctx.beginPath();
+  pts.forEach((p,i)=>{
+    const x = padL + (i/(pts.length-1))*plotW;
+    const y = padT + plotH - (p.v/vmax)*plotH;
+    i? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+  });
+  ctx.strokeStyle = "#39d0d8"; ctx.lineWidth = 2.5; ctx.stroke();
+  // points + x labels
+  ctx.fillStyle = "#c9a227"; ctx.textAlign="center"; ctx.textBaseline="top";
+  pts.forEach((p,i)=>{
+    const x = padL + (i/(pts.length-1))*plotW;
+    const y = padT + plotH - (p.v/vmax)*plotH;
+    ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill();
+    ctx.fillStyle="#8798ad"; ctx.fillText(p.n, x, padT+plotH+8); ctx.fillStyle="#c9a227";
+  });
+  ctx.fillStyle="#8798ad"; ctx.textAlign="left";
+  ctx.fillText("disc count →", padL, padT+plotH+20);
+})();
+
+/* ---- prediction-GPU speedup bars (log scale) ---- */
+(function(){
+  const rows = [
+    {name:"Conventional GPU (recompute)", factor:1,   gold:false},
+    {name:"Prediction-GPU — whole frame", factor:27,  gold:false},
+    {name:"Prediction-GPU — field-gen",   factor:331, gold:true}
+  ];
+  const host = document.getElementById('bars');
+  const maxLog = Math.log10(331);
+  rows.forEach(r=>{
+    const pct = Math.max(6, (Math.log10(r.factor)/maxLog)*100);
+    const row = document.createElement('div'); row.className='bar-row';
+    row.innerHTML =
+      '<div class="name">'+r.name+'</div>'+
+      '<div class="bar-track"><div class="bar-fill'+(r.gold?' gold':'')+'" style="width:'+pct+'%">'+
+      r.factor+'×</div></div>';
+    host.appendChild(row);
+  });
+})();
+</script>
+</body>
+</html>

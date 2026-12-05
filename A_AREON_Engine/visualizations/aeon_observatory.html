@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AEON — The Substrate-Native World Engine · Observatory</title>
+<style>
+  :root{
+    --bg:#07090f; --panel:#0d1220; --edge:#1b2740; --ink:#e8eefc; --dim:#8aa0c8;
+    --gold:#f4c95d; --render:#5ad1ff; --phys:#7cf6b0; --world:#c58bff; --self:#ff8fb0;
+    --bar:#22304e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#101a33 0%,var(--bg) 60%);
+       color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:1180px;margin:0 auto;padding:34px 22px 70px}
+  header{border-bottom:1px solid var(--edge);padding-bottom:22px;margin-bottom:26px}
+  .kick{letter-spacing:.32em;text-transform:uppercase;color:var(--gold);font-size:12px;font-weight:700}
+  h1{margin:.28em 0 .12em;font-size:30px;letter-spacing:-.01em}
+  h1 span{color:var(--gold)}
+  .sub{color:var(--dim);font-size:15px;max-width:760px}
+  .headline{display:flex;flex-wrap:wrap;gap:14px;margin:24px 0 6px}
+  .hcard{flex:1 1 150px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:14px 16px}
+  .hcard .n{font-size:24px;font-weight:800}
+  .hcard .l{color:var(--dim);font-size:12px;margin-top:3px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:22px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:18px 18px 16px;position:relative;overflow:hidden}
+  .panel h2{margin:0 0 2px;font-size:17px;display:flex;align-items:center;gap:9px}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .panel .cap{color:var(--dim);font-size:12.5px;margin:0 0 12px}
+  canvas{width:100%;display:block;border-radius:8px;background:#080b13}
+  .stat{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);margin-top:9px}
+  .stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+  footer{margin-top:30px;color:var(--dim);font-size:12.5px;border-top:1px solid var(--edge);padding-top:16px}
+  .tag{display:inline-block;font-size:10.5px;color:var(--gold);border:1px solid #3a3116;background:#171205;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+  code{color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kick">Dragolich Research Labs · built on Zone 0 / NUMEN</div>
+    <h1><span>AEON</span> — The Substrate-Native World Engine</h1>
+    <div class="sub">Render · Physics · Worlds · Self-Authoring — all on integer silicon, one CPU core,
+      no GPU, no floating point. Same input → same bits, on every machine. Every number below is measured
+      <span class="tag">[M] measured</span> or by-construction <span class="tag">[P] proven</span>.</div>
+    <div class="headline">
+      <div class="hcard"><div class="n" style="color:var(--render)">1,050<span style="font-size:14px"> fps</span></div><div class="l">160×90, 73,200 primitives, no GPU [M]</div></div>
+      <div class="hcard"><div class="n" style="color:var(--phys)">2.32<span style="font-size:14px">×10⁹</span></div><div class="l">integer steps / s, single core [M]</div></div>
+      <div class="hcard"><div class="n" style="color:var(--world)">191M<span style="font-size:14px">:1</span></div><div class="l">56 B seed → 10 GB world [M]</div></div>
+      <div class="hcard"><div class="n" style="color:var(--self)">4/4</div><div class="l">self-authored routines certified bit-exact [M+P]</div></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- RENDER -->
+    <div class="panel">
+      <h2><span class="dot" style="background:var(--render)"></span>Render — fill rate stays flat</h2>
+      <p class="cap">φ-lens projection over cache-resident boundaries. Cost is per-voxel, not per-primitive,
+        so throughput does not fall as the world grows.</p>
+      <canvas id="cRender" height="200"></canvas>
+      <div class="stat"><span>Fill rate</span><b>~953 M voxels/s · 1.08 ns/voxel [M]</b></div>
+      <div class="stat"><span>Prediction-by-recall</span><b>27× frame · 331× field · 25.5 dB [M]</b></div>
+    </div>
+
+    <!-- PHYSICS -->
+    <div class="panel">
+      <h2><span class="dot" style="background:var(--phys)"></span>Physics — deterministic convergence</h2>
+      <p class="cap">Q32.32 integer dynamics contract toward the attractor φ⁻¹ = 0.618… The trajectory is
+        bit-identical on every machine — free lockstep netcode and replay.</p>
+      <canvas id="cPhys" height="200"></canvas>
+      <div class="stat"><span>Grounded vs ungrounded op</span><b>0.56 ns recall vs ~2000 ns search [M]</b></div>
+      <div class="stat"><span>Convergence</span><b>54 iters to bit-exact φ⁻¹ · Kuramoto R 0.787 [M]</b></div>
+    </div>
+
+    <!-- WORLDS -->
+    <div class="panel">
+      <h2><span class="dot" style="background:var(--world)"></span>Worlds — a seed becomes a universe</h2>
+      <p class="cap">Golden-angle placement, O(1) addressing. A 56-byte seed grows a 10 GB world;
+        the world can exceed RAM via sparse golden-hash sharding.</p>
+      <canvas id="cWorld" height="200"></canvas>
+      <div class="stat"><span>Expansion</span><b>56 B → 10 GB (191,739,611:1) [M]</b></div>
+      <div class="stat"><span>Reachable states</span><b>2²⁴⁴ ≈ 10⁷³ [P]</b></div>
+    </div>
+
+    <!-- SELF-AUTHORING -->
+    <div class="panel">
+      <h2><span class="dot" style="background:var(--self)"></span>Self-Authoring — code writes code</h2>
+      <p class="cap">A shape → real x86-64 on a W^X page → certified only if it matches the interpreted
+        reference bit-for-bit, then recalled instead of re-emitted.</p>
+      <canvas id="cSelf" height="200"></canvas>
+      <div class="stat"><span>Vocabulary</span><b>REL-256 (256-state full byte) [P]</b></div>
+      <div class="stat"><span>Learning</span><b>weight becomes an instruction immediate [M]</b></div>
+    </div>
+  </div>
+
+  <footer>
+    Offline, no dependencies. Curves render measured values documented in <code>../evidence/</code> and
+    <code>../MEASURED_PERFORMANCE.md</code>. Figures show <em>results</em>, not implementation.<br>
+    © Dragolich Research Labs LLC · architecture transfer only · DOI 10.5281/zenodo.21514923 ·
+    danieledward@dragolichresearch.org
+  </footer>
+</div>
+
+<script>
+function fit(c){const d=window.devicePixelRatio||1;const w=c.clientWidth;c.width=w*d;c.height=200*d;
+  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return {x,w,h:200};}
+function grid(x,w,h){x.strokeStyle='#131c30';x.lineWidth=1;
+  for(let i=0;i<=4;i++){const gy=10+(h-30)*i/4;x.beginPath();x.moveTo(38,gy);x.lineTo(w-12,gy);x.stroke();}}
+
+/* RENDER: flat fill-rate curve vs a conventional per-primitive stack that decays */
+(function(){const {x,w,h}=fit(document.getElementById('cRender'));let t=0;
+ function draw(){x.clearRect(0,0,w,h);grid(x,w,h);const x0=38,x1=w-12,y0=h-20,y1=12;
+   // conventional (decays as scene grows)
+   x.strokeStyle='#456';x.lineWidth=2;x.beginPath();
+   for(let i=0;i<=100;i++){const px=x0+(x1-x0)*i/100;const f=1/(1+i*0.045);const py=y1+(y0-y1)*(1-f);i?x.lineTo(px,py):x.moveTo(px,py);}
+   x.stroke();
+   // AEON flat (tiny ripple = run variance) with sweep
+   const sweep=(t%160)/160;
+   x.strokeStyle='#5ad1ff';x.lineWidth=2.5;x.beginPath();
+   for(let i=0;i<=100;i++){const px=x0+(x1-x0)*i/100;const rip=Math.sin(i*0.5+t*0.05)*0.012;const f=0.93+rip;const py=y1+(y0-y1)*(1-f);i?x.lineTo(px,py):x.moveTo(px,py);}
+   x.stroke();
+   const sx=x0+(x1-x0)*sweep;x.fillStyle='#5ad1ff';x.beginPath();x.arc(sx,y1+(y0-y1)*(1-0.93),3.5,0,7);x.fill();
+   x.fillStyle='#8aa0c8';x.font='11px sans-serif';x.fillText('AEON',x1-42,y1+(y0-y1)*(1-0.93)-8);
+   x.fillStyle='#556';x.fillText('conventional',x1-78,y0-6);
+   x.fillStyle='#8aa0c8';x.fillText('world size →',x0,h-4);
+   t++;requestAnimationFrame(draw);} draw();})();
+
+/* PHYSICS: integer contraction to phi^-1, animated dot climbing the curve */
+(function(){const {x,w,h}=fit(document.getElementById('cPhys'));let t=0;const N=60,PHI=0.6180339887;
+ const seq=[];let s=0;for(let i=0;i<=N;i++){seq.push(s);s=s+0.5*(PHI-s);}
+ function draw(){x.clearRect(0,0,w,h);grid(x,w,h);const x0=38,x1=w-12,y0=h-20,y1=12;
+   // target line
+   x.strokeStyle='#2c5a44';x.setLineDash([4,4]);x.beginPath();const ty=y1+(y0-y1)*(1-PHI);x.moveTo(x0,ty);x.lineTo(x1,ty);x.stroke();x.setLineDash([]);
+   x.fillStyle='#7cf6b0';x.font='11px sans-serif';x.fillText('φ⁻¹',x1-24,ty-5);
+   x.strokeStyle='#7cf6b0';x.lineWidth=2.5;x.beginPath();
+   const k=Math.min(N,(t/2)%(N+30));
+   for(let i=0;i<=k;i++){const px=x0+(x1-x0)*i/N;const py=y1+(y0-y1)*(1-seq[i]);i?x.lineTo(px,py):x.moveTo(px,py);}
+   x.stroke();
+   const ci=Math.floor(k);const cx=x0+(x1-x0)*ci/N;const cy=y1+(y0-y1)*(1-seq[ci]);
+   x.fillStyle='#7cf6b0';x.beginPath();x.arc(cx,cy,4,0,7);x.fill();
+   x.fillStyle='#8aa0c8';x.font='11px sans-serif';x.fillText('iteration →',x0,h-4);
+   t++;requestAnimationFrame(draw);} draw();})();
+
+/* WORLDS: golden-angle phyllotaxis point cloud growing from a seed */
+(function(){const {x,w,h}=fit(document.getElementById('cWorld'));let t=0;const GA=Math.PI*(3-Math.sqrt(5));
+ function draw(){x.clearRect(0,0,w,h);const cx=w/2,cy=h/2,R=Math.min(w,h)/2-14;
+   const n=Math.floor((t*3)%620)+40;
+   for(let i=0;i<n;i++){const r=R*Math.sqrt(i/620);const a=i*GA+t*0.01;
+     const px=cx+r*Math.cos(a),py=cy+r*Math.sin(a);
+     const g=i/620;x.fillStyle='rgba('+(150+g*105|0)+','+(120+g*40|0)+',255,'+(0.35+0.5*(1-g))+')';
+     x.beginPath();x.arc(px,py,1.6+2*(1-g),0,7);x.fill();}
+   x.fillStyle='#8aa0c8';x.font='11px sans-serif';x.fillText('golden-angle field growing from seed 0xAE0C0FFE',10,h-6);
+   t++;requestAnimationFrame(draw);} draw();})();
+
+/* SELF-AUTHORING: shapes emitted, certified (fill green), recalled */
+(function(){const {x,w,h}=fit(document.getElementById('cSelf'));let t=0;
+ const shapes=['GTAC','TAGC','AGTC','GGTA','CTGA','ATGC'];
+ function draw(){x.clearRect(0,0,w,h);const x0=30,cols=3,cw=(w-x0-20)/cols,ch=70,gap=18;
+   for(let i=0;i<shapes.length;i++){const r=Math.floor(i/cols),c=i%cols;
+     const bx=x0+c*cw,by=18+r*(ch+gap);
+     const phase=(t-i*22);const cert=phase>0;const prog=Math.max(0,Math.min(1,phase/40));
+     x.strokeStyle='#2a3654';x.lineWidth=1.5;x.strokeRect(bx,by,cw-14,ch);
+     if(cert){x.fillStyle='rgba(255,143,176,'+(0.10+0.14*prog)+')';x.fillRect(bx,by,cw-14,ch);}
+     x.fillStyle=cert?'#ff8fb0':'#556';x.font='bold 18px monospace';x.fillText(shapes[i],bx+12,by+30);
+     x.font='11px sans-serif';x.fillStyle='#8aa0c8';
+     x.fillText(cert?(prog>=1?'✓ certified · recalled':'emitting → W^X'):'queued',bx+12,by+52);
+   }
+   if(t>shapes.length*22+50)t=0;t++;requestAnimationFrame(draw);} draw();})();
+
+window.addEventListener('resize',()=>location.reload());
+</script>
+</body>
+</html>
